@@ -99,7 +99,11 @@ const ProjectSheet = ({
               const payload = toPayload(data);
 
               if (project) {
-                await ProjectService.make().update(project.id, payload);
+                const updated = await ProjectService.make().update(project.id, {
+                  ...payload,
+                  updated_at: new Date().toISOString(),
+                });
+                if (!updated) throw new Error("Could not update project");
                 return;
               }
 
@@ -216,7 +220,7 @@ const ProjectFormFields = ({
               type="button"
               variant="destructive"
               size="icon"
-              className="absolute -right-2 -top-2 h-6 w-6"
+              className="absolute -top-2 -right-2 h-6 w-6"
               onClick={handleRemoveImage}
             >
               <XIcon className="h-3 w-3" />

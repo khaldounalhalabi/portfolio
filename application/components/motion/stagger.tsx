@@ -34,6 +34,7 @@ export function StaggerContainer({
   return (
     <motion.div
       className={className}
+      data-enter-animation
       initial="hidden"
       whileInView="visible"
       viewport={{ once, margin: "-50px" }}
@@ -89,7 +90,11 @@ export function StaggerItem({
   };
 
   return (
-    <motion.div className={className} variants={itemVariants}>
+    <motion.div
+      className={className}
+      data-enter-animation
+      variants={itemVariants}
+    >
       {children}
     </motion.div>
   );

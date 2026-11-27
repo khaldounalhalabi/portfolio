@@ -3,35 +3,39 @@ import Link from "next/link";
 import { FadeIn } from "@/components/motion/fade-in";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { ExperienceTimeline } from "@/components/portfolio/experience-timeline";
+import { RichTextContent } from "@/components/portfolio/rich-text-content";
 import { SkillsGrid } from "@/components/portfolio/skills-grid";
+import { getPublicProfile, personJsonLd } from "@/lib/public-profile";
+import {
+  breadcrumbJsonLd,
+  createMetadata,
+  generateJsonLd,
+  personId,
+  profilePageJsonLd,
+  siteConfig,
+  webUrl,
+} from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import ExperienceService from "@/services/ExperienceService";
 import SkillCategoryService from "@/services/SkillCategoryService";
-import {
-  breadcrumbJsonLd,
-  experienceJsonLd,
-  generateJsonLd,
-} from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Experience",
-  description:
-    "A timeline of roles that shaped my approach to building reliable, scalable systems and working effectively across teams.",
-  alternates: {
-    canonical: "/experience",
-  },
-  openGraph: {
-    url: "/experience",
-  },
-};
+export const metadata: Metadata = createMetadata({
+  title: `Experience, Education & Skills | ${siteConfig.name}`,
+  description: `Explore ${siteConfig.name}'s engineering experience, education, languages, and technical skills.`,
+  path: "/experience",
+});
 
 export default async function ExperiencePage() {
   const supabase = await createClient();
-  const experiences = await ExperienceService.make().setClient(supabase).all();
-  const skillCategories = await SkillCategoryService.make()
-    .setClient(supabase)
-    .all(["skills"]);
+  const [experienceRows, skillCategories, profile] = await Promise.all([
+    ExperienceService.make().setClient(supabase).all(),
+    SkillCategoryService.make().setClient(supabase).all(["skills"]),
+    getPublicProfile(),
+  ]);
+  const experiences = experienceRows.sort((a, b) =>
+    b.from.localeCompare(a.from),
+  );
 
   return (
     <main>
@@ -40,18 +44,26 @@ export default async function ExperiencePage() {
         dangerouslySetInnerHTML={generateJsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            experienceJsonLd(
-              experiences.map((experience) => ({
-                id: experience.id,
-                companyName: experience.company_name,
-                position: experience.position,
-                jobDescription: experience.job_description,
-                from: experience.from,
-                to: experience.to,
-                location: experience.location,
-                companyWebsite: experience.company_website,
-              })),
-            ),
+            profilePageJsonLd("/experience", `Experience | ${siteConfig.name}`),
+            {
+              ...personJsonLd(profile),
+              "@id": personId,
+              knowsAbout: [
+                ...new Set(
+                  skillCategories.flatMap((group) => [
+                    group.name,
+                    ...(group.skills ?? []).map((skill) => skill.name),
+                  ]),
+                ),
+              ],
+              worksFor: experiences
+                .filter((experience) => !experience.to)
+                .map((experience) => ({
+                  "@type": "Organization",
+                  name: experience.company_name,
+                  url: webUrl(experience.company_website),
+                })),
+            },
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Experience", path: "/experience" },
@@ -83,6 +95,31 @@ export default async function ExperiencePage() {
           <ExperienceTimeline experiences={experiences} />
         </div>
       </section>
+
+      {(profile.education || profile.languages) && (
+        <section className="border-b border-border">
+          <div className="container-shell grid gap-12 py-16 md:grid-cols-2">
+            {profile.education && (
+              <div>
+                <h2 className="font-heading text-2xl font-semibold">
+                  Education
+                </h2>
+                <RichTextContent className="mt-4" value={profile.education} />
+              </div>
+            )}
+            {profile.languages && (
+              <div>
+                <h2 className="font-heading text-2xl font-semibold">
+                  Languages
+                </h2>
+                <p className="mt-4 text-muted-foreground">
+                  {profile.languages}
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section id="skills" className="border-b border-border">
         <div className="container-shell py-20 md:py-28">

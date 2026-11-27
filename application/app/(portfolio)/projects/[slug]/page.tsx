@@ -7,105 +7,58 @@ import { TextReveal } from "@/components/motion/text-reveal";
 import { PortfolioIcon } from "@/components/portfolio/portfolio-icons";
 import { ProjectMedia } from "@/components/portfolio/project-media";
 import { RichTextContent } from "@/components/portfolio/rich-text-content";
-import { hasRichTextContent } from "@/lib/rich-text";
-import { createClient } from "@/lib/supabase/server";
-import Project from "@/models/Project";
-import ProjectService from "@/services/ProjectService";
+import { getPublicProfile, personJsonLd } from "@/lib/public-profile";
+import { getPublicProject, projectTechnologies } from "@/lib/public-projects";
+import { hasRichTextContent, stripRichText } from "@/lib/rich-text";
+import {
+  breadcrumbJsonLd,
+  createMetadata,
+  generateJsonLd,
+  personId,
+  projectPath,
+  siteConfig,
+  webUrl,
+} from "@/lib/seo";
 import { ArrowUpRight, ExternalLinkIcon } from "lucide-react";
-import { breadcrumbJsonLd, generateJsonLd, projectJsonLd } from "@/lib/seo";
-import { stripRichText } from "@/lib/rich-text";
 import type { Metadata } from "next";
 
-interface TechStackItem {
-  name: string;
-  icon: string;
-  description: string;
-}
+type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const supabase = await createClient();
-  let project;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const project = await getPublicProject((await params).slug);
+  if (!project) notFound();
 
-  try {
-    project = (await ProjectService.make()
-      .setClient(supabase)
-      .show(slug, undefined, "slug")) as Project | null;
-  } catch {
-    return {
-      title: "Project Not Found",
-      robots: { index: false, follow: true },
-    };
-  }
-
-  if (!project) {
-    return {
-      title: "Project Not Found",
-      robots: { index: false, follow: true },
-    };
-  }
-
-  const description = stripRichText(
-    project.long_description || project.description,
-  ).slice(0, 160);
-
-  return {
-    title: project.title,
+  const description =
+    stripRichText(project.description) ||
+    stripRichText(project.long_description);
+  const path = projectPath(project.slug);
+  return createMetadata({
+    title: `${project.title} | ${siteConfig.name}`,
     description,
-    alternates: {
-      canonical: `/projects/${project.slug}`,
-    },
-    openGraph: {
-      title: project.title,
-      description,
-      url: `/projects/${project.slug}`,
-      type: "article",
-      images: [`/projects/${project.slug}/opengraph-image`],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: project.title,
-      description,
-      images: [`/projects/${project.slug}/opengraph-image`],
-    },
-  };
+    path,
+    image: `${path}/opengraph-image`,
+  });
 }
 
-export default async function ProjectDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
+export default async function ProjectDetailPage({ params }: Props) {
+  const project = await getPublicProject((await params).slug);
+  if (!project) notFound();
 
-  const supabase = await createClient();
-  let project;
-
-  try {
-    project = (await ProjectService.make()
-      .setClient(supabase)
-      .show(slug, undefined, "slug")) as Project | null;
-  } catch {
-    notFound();
-  }
-
-  if (!project) {
-    notFound();
-  }
-
-  const techStack = (project.tech_stack as TechStackItem[] | null) ?? [];
-
+  const profile = await getPublicProfile();
+  const techStack = projectTechnologies(project);
+  const path = projectPath(project.slug);
+  const projectUrl = webUrl(project.project_url);
+  const hasProblem = hasRichTextContent(project.problem);
+  const hasSolution = hasRichTextContent(project.solution);
   const meta = [
-    { label: "Role", value: project.role || "Lead Full-Stack Architect" },
-    { label: "Year", value: project.year || "—" },
+    ...(project.role ? [{ label: "Role", value: project.role }] : []),
+    ...(project.year ? [{ label: "Year", value: project.year }] : []),
     ...(project.category
       ? [{ label: "Category", value: project.category }]
       : []),
-    ...(project.employer ? [{ label: "Employer", value: project.employer }] : []),
+    ...(project.employer
+      ? [{ label: "Employer", value: project.employer }]
+      : []),
   ];
 
   return (
@@ -115,29 +68,25 @@ export default async function ProjectDetailPage({
         dangerouslySetInnerHTML={generateJsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            projectJsonLd({
-              title: project.title,
-              slug: project.slug,
-              description: project.description,
-              longDescription: project.long_description,
-              imageUrl: project.image_url,
-              projectUrl: project.project_url,
-              role: project.role,
-              year: project.year,
-              category: project.category,
-              tags: project.tags,
-              techStack: techStack.map((tech) => ({
-                name: tech.name,
-                description: tech.description,
-              })),
-              features: project.features,
-              updatedAt: project.updated_at,
-              createdAt: project.created_at,
-            }),
+            {
+              "@type": "CreativeWork",
+              "@id": `${webUrl(path)}#project`,
+              name: project.title,
+              url: webUrl(path),
+              description: stripRichText(project.description),
+              abstract: stripRichText(project.long_description) || undefined,
+              genre: project.category || undefined,
+              image: webUrl(project.image_url),
+              dateCreated: project.created_at,
+              dateModified: project.updated_at,
+              keywords: project.tags,
+              contributor: project.role ? { "@id": personId } : undefined,
+            },
+            personJsonLd(profile),
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Projects", path: "/projects" },
-              { name: project.title, path: `/projects/${project.slug}` },
+              { name: project.title, path },
             ]),
           ],
         })}
@@ -165,15 +114,15 @@ export default async function ProjectDetailPage({
           <FadeIn delay={0.15} className="mt-8 max-w-3xl">
             <div className="text-lg leading-8 text-muted-foreground">
               <RichTextContent
-                value={project.long_description || project.description}
+                value={project.description || project.long_description}
               />
             </div>
           </FadeIn>
 
-          {project.project_url && (
+          {projectUrl && (
             <FadeIn delay={0.2}>
               <Link
-                href={project.project_url}
+                href={projectUrl}
                 rel="noreferrer"
                 target="_blank"
                 className="group mt-8 inline-flex items-center gap-2 bg-foreground px-6 py-3 font-mono text-sm text-background transition-opacity hover:opacity-90"
@@ -185,20 +134,22 @@ export default async function ProjectDetailPage({
           )}
 
           {/* Meta row */}
-          <FadeIn delay={0.25}>
-            <dl className="mt-12 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
-              {meta.map((item) => (
-                <div key={item.label} className="bg-background p-5">
-                  <dt className="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
-                    {item.label}
-                  </dt>
-                  <dd className="mt-2 font-heading text-lg text-foreground">
-                    {item.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </FadeIn>
+          {meta.length > 0 && (
+            <FadeIn delay={0.25}>
+              <dl className="mt-12 grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
+                {meta.map((item) => (
+                  <div key={item.label} className="bg-background p-5">
+                    <dt className="font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                      {item.label}
+                    </dt>
+                    <dd className="mt-2 font-heading text-lg text-foreground">
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </FadeIn>
+          )}
         </div>
       </section>
 
@@ -217,52 +168,57 @@ export default async function ProjectDetailPage({
         </div>
       </section>
 
-      {/* Problem / Solution */}
-      <section className="border-b border-border">
-        <div className="container-shell grid gap-px bg-background md:grid-cols-2">
-          <div className="bg-background py-12 md:py-16 md:pr-12">
-            <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
-              The problem
-            </p>
-            {hasRichTextContent(project.problem) ? (
-              <RichTextContent value={project.problem} className="mt-6" />
-            ) : (
-              <p className="mt-6 text-lg leading-8 text-muted-foreground">
-                Legacy systems often suffer from fragmented data flows, brittle
-                admin surfaces, and poor visibility into day-to-day operations.
-              </p>
+      {(hasProblem || hasSolution) && (
+        <section className="border-b border-border">
+          <div className="container-shell grid gap-x-12 gap-y-8 py-12 md:grid-cols-2 md:py-16">
+            {hasProblem && (
+              <div>
+                <h2 className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                  The problem
+                </h2>
+                <RichTextContent value={project.problem} className="mt-6" />
+              </div>
+            )}
+            {hasSolution && (
+              <div>
+                <h2 className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                  The solution
+                </h2>
+                <RichTextContent value={project.solution} className="mt-6" />
+              </div>
             )}
           </div>
-          <div className="bg-background py-12 md:py-16 md:pl-12">
-            <p className="font-mono text-xs tracking-wide text-foreground uppercase">
-              The solution
-            </p>
-            {hasRichTextContent(project.solution) ? (
-              <RichTextContent value={project.solution} className="mt-6" />
-            ) : (
-              <p className="mt-6 text-lg leading-8 text-muted-foreground">
-                The solution consolidates critical workflows into a maintainable
-                architecture with a clean interface and a data model designed to
-                evolve.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Overview */}
       {hasRichTextContent(project.long_description) ? (
         <section className="border-b border-border">
           <div className="container-shell py-16">
-            <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+            <h2 className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
               Overview
-            </p>
+            </h2>
             <FadeIn className="mt-6 max-w-3xl">
               <RichTextContent value={project.long_description} />
             </FadeIn>
           </div>
         </section>
       ) : null}
+
+      {project.tags.length > 0 && (
+        <section className="border-b border-border">
+          <div className="container-shell py-8">
+            <h2 className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+              Project topics
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-3 text-sm text-muted-foreground">
+              {project.tags.map((tag, index) => (
+                <li key={`${tag}-${index}`}>{tag}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* Tech stack */}
       {techStack.length ? (
@@ -282,7 +238,7 @@ export default async function ProjectDetailPage({
             >
               {techStack.map((tech) => (
                 <StaggerItem key={`${project.id}-${tech.name}`}>
-                  <div className="group border border-border shadow-md flex h-full flex-col bg-background p-6 transition-colors hover:bg-surface-container-low">
+                  <div className="group flex h-full flex-col border border-border bg-background p-6 shadow-md transition-colors hover:bg-surface-container-low">
                     <PortfolioIcon
                       name={tech.icon}
                       className="h-6 w-6 text-foreground"
@@ -313,7 +269,10 @@ export default async function ProjectDetailPage({
                 Key outcomes
               </h2>
             </div>
-            <StaggerContainer className="mt-10 border-t border-border" staggerDelay={0.06}>
+            <StaggerContainer
+              className="mt-10 border-t border-border"
+              staggerDelay={0.06}
+            >
               {project.features.map((feature, index) => (
                 <StaggerItem key={`${project.id}-feature-${index}`}>
                   <div className="flex gap-6 border-b border-border py-6">

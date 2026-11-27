@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 
 import QueryClientProvider from "@/components/providers/query-client-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { siteConfig } from "@/lib/seo";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -24,46 +25,19 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Khaldoun Alhalabi | Full-Stack Architect & Engineering Leader",
-    template: "%s | Khaldoun",
+    default: siteConfig.name,
+    template: `%s | ${siteConfig.shortName}`,
   },
-  description:
-    "Portfolio of Khaldoun Alhalabi, a full-stack architect and engineering leader building scalable Laravel backends, modern React systems, and AI-flavored tooling.",
-  keywords: [
-    "Khaldoun Alhalabi",
-    "Full-Stack Architect",
-    "Software Engineer",
-    "Engineering Leader",
-    "Laravel",
-    "React",
-    "Next.js",
-    "TypeScript",
-    "Supabase",
-    "System Architecture",
-  ],
-  authors: [{ name: "Khaldoun Alhalabi", url: "https://khaldounalhalabi.com" }],
-  creator: "Khaldoun Alhalabi",
-  publisher: "Khaldoun Alhalabi",
+  description: siteConfig.defaultDescription,
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://khaldounalhalabi.com",
-  ),
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: "Khaldoun Alhalabi | Full-Stack Architect & Engineering Leader",
-    description:
-      "Portfolio of Khaldoun Alhalabi, a full-stack architect and engineering leader building scalable Laravel backends, modern React systems, and AI-flavored tooling.",
-    url: "/",
-    siteName: "Khaldoun Alhalabi",
-    locale: "en_US",
-    type: "website",
-  },
+  metadataBase: new URL(siteConfig.url),
   robots: {
     index: true,
     follow: true,
@@ -114,6 +88,9 @@ export default function RootLayout({
       <body
         className={`${sans.variable} ${heading.variable} ${mono.variable} min-h-full bg-background font-sans text-foreground`}
       >
+        <noscript>
+          <style>{`[data-enter-animation] { opacity: 1 !important; transform: none !important; filter: none !important; }`}</style>
+        </noscript>
         <NextTopLoader color="#ededed" showSpinner={false} />
         <Toaster />
         <QueryClientProvider>

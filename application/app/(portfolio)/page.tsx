@@ -8,57 +8,38 @@ import { FeaturedProjectsCarousel } from "@/components/portfolio/featured-projec
 import { HeroGridBackground } from "@/components/portfolio/hero-grid-background";
 import { RichTextContent } from "@/components/portfolio/rich-text-content";
 import { SkillsGrid } from "@/components/portfolio/skills-grid";
-import SiteSettingKeyEnum from "@/enums/SiteSettingKeyEnum";
-import { createClient } from "@/lib/supabase/server";
-import ProjectService from "@/services/ProjectService";
-import SiteSettingService from "@/services/SiteSettingService";
-import SkillCategoryService from "@/services/SkillCategoryService";
+import { getPublicProfile, personJsonLd } from "@/lib/public-profile";
+import { getPublicProjects } from "@/lib/public-projects";
 import {
   breadcrumbJsonLd,
+  createMetadata,
   generateJsonLd,
-  personJsonLd,
+  profilePageJsonLd,
   siteConfig,
-  websiteJsonLd,
+  websiteId,
 } from "@/lib/seo";
+import { createClient } from "@/lib/supabase/server";
+import SkillCategoryService from "@/services/SkillCategoryService";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Khaldoun Alhalabi | Full-Stack Architect & Engineering Leader",
-  description:
-    "Portfolio of Khaldoun Alhalabi, a full-stack architect and engineering leader building scalable Laravel backends, modern React systems, and AI-flavored tooling.",
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    url: "/",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getPublicProfile();
+  return createMetadata({
+    title: profile.title,
+    description: profile.description,
+    path: "/",
+  });
+}
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const projects = await ProjectService.make().setClient(supabase).all();
-  const featuredProjects = projects
-    .filter((project) => project.featured)
-    .sort((a, b) => a.display_order - b.display_order);
-
-  const siteSettings = await SiteSettingService.make()
-    .setClient(supabase)
-    .all();
-  const skillCategories = await SkillCategoryService.make()
-    .setClient(supabase)
-    .all(["skills"]);
-
-  const heroSentence = siteSettings.find(
-    (s) => s.key == SiteSettingKeyEnum.HERO_SENTENCE_UNDER_NAME,
-  )?.value as string | undefined;
-
-  const heroSkills = siteSettings.find(
-    (s) => s.key == SiteSettingKeyEnum.HERO_SKILLS,
-  )?.value as string[] | undefined;
-
-  const heroParagraph = siteSettings.find(
-    (s) => s.key == SiteSettingKeyEnum.HERO_PARAGRAPH,
-  )?.value as string | undefined;
+  const [projects, profile, skillCategories] = await Promise.all([
+    getPublicProjects(),
+    getPublicProfile(),
+    SkillCategoryService.make().setClient(supabase).all(["skills"]),
+  ]);
+  const featuredProjects = projects.filter((project) => project.featured);
+  const { role, summary, heroSkills } = profile;
 
   return (
     <main>
@@ -67,15 +48,24 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={generateJsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            { "@id": `${siteConfig.url}/#person`, ...personJsonLd() },
-            { "@id": `${siteConfig.url}/#website`, ...websiteJsonLd() },
+            personJsonLd(profile),
+            {
+              "@id": websiteId,
+              "@type": "WebSite",
+              name: siteConfig.name,
+              url: siteConfig.url,
+            },
+            profilePageJsonLd("/", profile.title),
             breadcrumbJsonLd([{ name: "Home", path: "/" }]),
           ],
         })}
       />
 
       {/* Hero */}
-      <section id="hero" className="relative overflow-hidden border-b border-border">
+      <section
+        id="hero"
+        className="relative overflow-hidden border-b border-border"
+      >
         <HeroGridBackground />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-background to-transparent" />
 
@@ -100,14 +90,14 @@ export default async function HomePage() {
 
           <FadeIn delay={0.3} className="mt-8 max-w-2xl">
             <p className="border-l border-border pl-5 font-heading text-xl leading-relaxed text-foreground/90 md:text-2xl">
-              {heroSentence}
+              {role}
             </p>
           </FadeIn>
 
-          {heroParagraph && (
+          {summary && (
             <FadeIn delay={0.4} className="mt-8 max-w-2xl">
               <div className="text-base leading-7 text-muted-foreground md:text-lg">
-                <RichTextContent value={heroParagraph} />
+                <RichTextContent value={summary} />
               </div>
             </FadeIn>
           )}
@@ -135,7 +125,7 @@ export default async function HomePage() {
             className="mt-16 hidden md:absolute md:right-10 md:bottom-8 md:mt-0 md:block"
           >
             <Link
-              href="#featured"
+              href={featuredProjects.length ? "#featured" : "#skills"}
               className="flex flex-col items-center gap-2 font-mono text-xs tracking-wide text-muted-foreground transition-colors hover:text-foreground"
             >
               Scroll
@@ -146,7 +136,7 @@ export default async function HomePage() {
 
         {/* Skills marquee strip */}
         {heroSkills && heroSkills.length > 0 && (
-          <div className="relative border-t border-border py-4 px-5">
+          <div className="relative border-t border-border px-5 py-4">
             <Marquee duration={45} className="[--gap:2.5rem]">
               <div className="flex items-center gap-10 pr-10">
                 {heroSkills.map((skill, index) => (
@@ -169,7 +159,7 @@ export default async function HomePage() {
       )}
 
       {/* Skills */}
-      <section className="border-t border-border">
+      <section id="skills" className="border-t border-border">
         <div className="container-shell py-20 md:py-28">
           <div className="flex items-baseline justify-between gap-6">
             <div className="flex items-baseline gap-4">

@@ -40,10 +40,18 @@ export function sanitizeRichText(value: string | null | undefined) {
 }
 
 export function stripRichText(value: string | null | undefined) {
-  return sanitizeHtml(value ?? "", {
+  // Separate text from adjacent paragraphs and list items before removing tags.
+  const withSpaces = (value ?? "").replace(
+    /<\/(?:p|li|h[1-6]|blockquote|div|pre|td|th)>|<br\s*\/?>/gi,
+    "$& ",
+  );
+  return sanitizeHtml(withSpaces, {
     allowedTags: [],
     allowedAttributes: {},
   })
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }

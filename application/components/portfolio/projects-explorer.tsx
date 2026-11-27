@@ -51,7 +51,7 @@ export function ProjectsExplorer({ projects }: ProjectsExplorerProps) {
         layout
         className="container-shell grid grid-cols-1 gap-x-8 gap-y-14 pt-4 md:grid-cols-2"
       >
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence initial={false} mode="popLayout">
           {filteredProjects.map((project, index) => (
             <motion.div
               key={project.id}

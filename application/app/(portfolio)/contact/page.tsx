@@ -5,6 +5,15 @@ import { StaggerContainer, StaggerItem } from "@/components/motion/stagger";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { ContactForm } from "@/components/portfolio/contact-form";
 import SiteSettingKeyEnum from "@/enums/SiteSettingKeyEnum";
+import { getPublicProfile, personJsonLd } from "@/lib/public-profile";
+import {
+  breadcrumbJsonLd,
+  createMetadata,
+  generateJsonLd,
+  personId,
+  siteConfig,
+  webUrl,
+} from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import SiteSettingService from "@/services/SiteSettingService";
 import {
@@ -15,24 +24,16 @@ import {
   IconBrandTelegram,
   IconBrandWhatsapp,
 } from "@tabler/icons-react";
-import {
-  breadcrumbJsonLd,
-  contactPageJsonLd,
-  generateJsonLd,
-} from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Get in Touch",
-  description:
-    "Contact Khaldoun Alhalabi for full-stack architecture, engineering leadership, or your next technical challenge.",
-  alternates: {
-    canonical: "/contact",
-  },
-  openGraph: {
-    url: "/contact",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getPublicProfile();
+  return createMetadata({
+    title: `Contact | ${siteConfig.name}`,
+    description: `Contact ${siteConfig.name}, ${profile.role}, about a project or opportunity.`,
+    path: "/contact",
+  });
+}
 
 export default async function ContactPage() {
   const supabase = await createClient();
@@ -55,6 +56,8 @@ export default async function ContactPage() {
       (s): s is Extract<(typeof siteSettings)[number], { key: K }> =>
         s.key === key,
     ) ?? null;
+
+  const profile = await getPublicProfile();
 
   const email = find(SiteSettingKeyEnum.EMAIL);
   const phone = find(SiteSettingKeyEnum.PHONE);
@@ -120,7 +123,13 @@ export default async function ContactPage() {
         dangerouslySetInnerHTML={generateJsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            contactPageJsonLd(),
+            {
+              "@type": "ContactPage",
+              url: webUrl("/contact"),
+              name: `Contact | ${siteConfig.name}`,
+              mainEntity: { "@id": personId },
+            },
+            personJsonLd(profile),
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Contact", path: "/contact" },
@@ -143,9 +152,9 @@ export default async function ContactPage() {
           </TextReveal>
           <FadeIn delay={0.2} className="mt-8 max-w-2xl">
             <p className="text-lg leading-8 text-muted-foreground">
-              Whether you have a technical challenge, a project proposal, or just
-              want to discuss the future of full-stack architecture — the door is
-              open. Fastest reply is by email.
+              Whether you have a technical challenge, a project proposal, or
+              just want to discuss the future of full-stack architecture — the
+              door is open. Fastest reply is by email.
             </p>
           </FadeIn>
         </div>
@@ -161,8 +170,8 @@ export default async function ContactPage() {
           </FadeIn>
           <FadeIn delay={0.1} className="mt-4 max-w-2xl">
             <p className="text-muted-foreground">
-              Fill in the form below and your message lands straight in my inbox.
-              I usually reply within a day.
+              Fill in the form below and your message lands straight in my
+              inbox. I usually reply within a day.
             </p>
           </FadeIn>
           <FadeIn delay={0.15} className="max-w-2xl">
@@ -177,7 +186,10 @@ export default async function ContactPage() {
           <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
             Direct
           </p>
-          <StaggerContainer className="mt-8 border-t border-border" staggerDelay={0.07}>
+          <StaggerContainer
+            className="mt-8 border-t border-border"
+            staggerDelay={0.07}
+          >
             {contactDetails.map(
               (detail) =>
                 detail.value && (

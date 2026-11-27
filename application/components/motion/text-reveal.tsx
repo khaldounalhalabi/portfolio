@@ -47,6 +47,7 @@ export function TextReveal({
   return (
     <Component
       className={className}
+      data-enter-animation
       initial="hidden"
       whileInView="visible"
       viewport={{ once, margin: "-50px" }}

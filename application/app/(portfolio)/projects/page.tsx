@@ -1,30 +1,27 @@
 import { FadeIn } from "@/components/motion/fade-in";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { ProjectsExplorer } from "@/components/portfolio/projects-explorer";
-import { createClient } from "@/lib/supabase/server";
-import ProjectService from "@/services/ProjectService";
+import { getPublicProjects } from "@/lib/public-projects";
 import {
   breadcrumbJsonLd,
+  createMetadata,
   generateJsonLd,
-  projectsCollectionJsonLd,
+  projectPath,
+  siteConfig,
+  webUrl,
 } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Selected Works",
-  description:
-    "A curated set of systems, products, and experiments spanning Laravel-heavy backends, modern React stacks, and AI-flavored tooling.",
-  alternates: {
-    canonical: "/projects",
-  },
-  openGraph: {
-    url: "/projects",
-  },
-};
+const description = `Explore projects by ${siteConfig.name}, including case studies, technologies, and contributions.`;
+
+export const metadata: Metadata = createMetadata({
+  title: `Projects | ${siteConfig.name}`,
+  description,
+  path: "/projects",
+});
 
 export default async function ProjectsPage() {
-  const supabase = await createClient();
-  const projects = await ProjectService.make().setClient(supabase).all();
+  const projects = await getPublicProjects();
 
   return (
     <main className="pb-24">
@@ -33,7 +30,21 @@ export default async function ProjectsPage() {
         dangerouslySetInnerHTML={generateJsonLd({
           "@context": "https://schema.org",
           "@graph": [
-            projectsCollectionJsonLd(projects),
+            {
+              "@type": "CollectionPage",
+              name: `Projects | ${siteConfig.name}`,
+              url: webUrl("/projects"),
+              description,
+              mainEntity: {
+                "@type": "ItemList",
+                itemListElement: projects.map((project, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  url: webUrl(projectPath(project.slug)),
+                  name: project.title,
+                })),
+              },
+            },
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Projects", path: "/projects" },
@@ -54,9 +65,7 @@ export default async function ProjectsPage() {
         </TextReveal>
         <FadeIn delay={0.2} className="mt-6 max-w-2xl">
           <p className="text-lg leading-8 text-muted-foreground">
-            A curated set of systems, products, and experiments spanning
-            Laravel-heavy backends, modern React stacks, and AI-flavored
-            tooling.
+            {description}
           </p>
         </FadeIn>
       </section>

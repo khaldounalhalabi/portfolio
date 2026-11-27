@@ -1,11 +1,11 @@
+import { siteConfig } from "@/lib/seo";
 import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Khaldoun Alhalabi | Full-Stack Architect",
-    short_name: "Khaldoun",
-    description:
-      "Portfolio of Khaldoun Alhalabi, a full-stack architect and engineering leader.",
+    name: siteConfig.name,
+    short_name: siteConfig.shortName,
+    description: siteConfig.defaultDescription,
     start_url: "/",
     display: "standalone",
     background_color: "#0a0a0a",

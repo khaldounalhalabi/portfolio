@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const siteUrl = new URL(
+  process.env.NEXT_PUBLIC_SITE_URL || "https://khaldounalhalabi.com",
+).origin;
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const remotePatterns = [];
@@ -16,57 +19,29 @@ if (supabaseUrl) {
 }
 
 const nextConfig: NextConfig = {
+  // Include metadata in the initial HTML for clients that do not run JavaScript.
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns,
   },
 
   async redirects() {
-    return [
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "khaldoun.site",
-          },
-        ],
-        destination: "https://khaldounalhalabi.com/:path*",
-        statusCode: 301,
-      },
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "www.khaldoun.site",
-          },
-        ],
-        destination: "https://khaldounalhalabi.com/:path*",
-        statusCode: 301,
-      },
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "khaldoun.site",
-          },
-        ],
-        destination: "https://www.khaldounalhalabi.com/:path*",
-        statusCode: 301,
-      },
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "www.khaldoun.site",
-          },
-        ],
-        destination: "https://www.khaldounalhalabi.com/:path*",
-        statusCode: 301,
-      },
+    const canonicalHost = new URL(siteUrl).hostname;
+    const aliases = [
+      "khaldoun.site",
+      "www.khaldoun.site",
+      "www.khaldounalhalabi.com",
+      "khaldounalhalabi.com",
     ];
+
+    return aliases
+      .filter((host) => host !== canonicalHost)
+      .map((value) => ({
+        source: "/:path*",
+        has: [{ type: "host", value }],
+        destination: `${siteUrl}/:path*`,
+        statusCode: 301,
+      }));
   },
   turbopack:
     process.env.NODE_ENV === "development"

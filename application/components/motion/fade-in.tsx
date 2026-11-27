@@ -61,6 +61,7 @@ export function FadeIn({
   return (
     <motion.div
       className={className}
+      data-enter-animation
       initial="hidden"
       whileInView="visible"
       viewport={{ once, margin: "-50px" }}
