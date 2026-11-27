@@ -16,5 +16,6 @@ enum SiteSettingKeyEnum {
   EDUCATION = "education",
   RESUME_TITLE = "resume_title",
   RESUME_LINK = "resume_link",
+  RESUME_CONFIG = "resume_config",
 }
 export default SiteSettingKeyEnum;

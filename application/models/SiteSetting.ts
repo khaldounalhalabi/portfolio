@@ -1,5 +1,5 @@
 import SiteSettingKeyEnum from "@/enums/SiteSettingKeyEnum";
-import { Tables } from "@/integrations/supabase/database.types";
+import { Json, Tables } from "@/integrations/supabase/database.types";
 type SiteSettingBase = Omit<Tables<"site_settings">, "structure" | "value">;
 interface StringStructure<
   K extends SiteSettingKeyEnum,
@@ -27,7 +27,14 @@ interface ParagraphStructure<
   key: K;
 }
 
+interface JsonStructure<K extends SiteSettingKeyEnum> extends SiteSettingBase {
+  key: K;
+  structure: { type: "json" };
+  value: Json;
+}
+
 type SiteSetting =
+  | JsonStructure<SiteSettingKeyEnum.RESUME_CONFIG>
   // Array Structure
   | ArrayStructure<SiteSettingKeyEnum.HERO_SKILLS>
   // Paragraph Structure

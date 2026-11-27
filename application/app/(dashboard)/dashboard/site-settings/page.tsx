@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/table";
 import { createClient } from "@/lib/supabase/server";
 import { title } from "@/lib/utils";
-import SiteSetting from "@/models/SiteSetting";
 import { redirect } from "next/navigation";
 
 const SiteSettingsIndex = async () => {
@@ -81,7 +80,7 @@ const SiteSettingsIndex = async () => {
                     )}
                   </TableCell>
                   <TableCell>
-                    <TableActions setting={setting as SiteSetting} />
+                    <TableActions setting={setting} />
                   </TableCell>
                 </TableRow>
               );
