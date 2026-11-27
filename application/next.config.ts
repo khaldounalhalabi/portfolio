@@ -27,14 +27,10 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     const canonicalHost = new URL(siteUrl).hostname;
-    const aliases = [
-      "khaldoun.site",
-      "www.khaldoun.site",
-      "www.khaldounalhalabi.com",
-      "khaldounalhalabi.com",
-    ];
+    // Vercel manages redirects between the current apex and www domains.
+    const legacyHosts = ["khaldoun.site", "www.khaldoun.site"];
 
-    return aliases
+    return legacyHosts
       .filter((host) => host !== canonicalHost)
       .map((value) => ({
         source: "/:path*",
