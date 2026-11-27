@@ -28,7 +28,7 @@ function buildResumeHtml(bodyHtml: string): string {
     <style>
       @page {
         size: A4;
-        margin: 0;
+        margin: 0.32in 0.4in;
       }
       * {
         box-sizing: border-box;

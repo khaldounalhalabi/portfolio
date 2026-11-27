@@ -188,10 +188,6 @@ export function Resume({ data }: ResumeProps) {
         fontSize: "9.5pt",
         lineHeight: 1.35,
         color: textColor,
-        width: "100%",
-        maxWidth: "8.27in",
-        margin: "0 auto",
-        padding: "0.32in 0.4in",
         backgroundColor: "#ffffff",
       }}
     >
