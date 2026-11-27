@@ -1,9 +1,9 @@
-import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
-
 import QueryClientProvider from "@/components/providers/query-client-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { siteConfig } from "@/lib/seo";
+import { Analytics } from "@vercel/analytics/next";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -94,7 +94,10 @@ export default function RootLayout({
         <NextTopLoader color="#ededed" showSpinner={false} />
         <Toaster />
         <QueryClientProvider>
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>
+            {children}
+            <Analytics />
+          </TooltipProvider>
         </QueryClientProvider>
       </body>
     </html>
