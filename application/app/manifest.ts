@@ -1,11 +1,13 @@
+import { getPublicProfile } from "@/lib/public-profile";
 import { siteConfig } from "@/lib/seo";
 import { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const profile = await getPublicProfile();
   return {
-    name: siteConfig.name,
+    name: profile.title,
     short_name: siteConfig.shortName,
-    description: siteConfig.defaultDescription,
+    description: profile.description,
     start_url: "/",
     display: "standalone",
     background_color: "#0a0a0a",

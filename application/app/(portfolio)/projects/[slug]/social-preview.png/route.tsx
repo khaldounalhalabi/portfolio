@@ -4,14 +4,13 @@ import { getPublicProject } from "@/lib/public-projects";
 import { projectPath, siteConfig, webUrl } from "@/lib/seo";
 import { notFound } from "next/navigation";
 
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export default async function Image({ params }: Props) {
+export async function GET(_request: Request, { params }: Props) {
   const project = await getPublicProject((await params).slug);
   if (!project) notFound();
 

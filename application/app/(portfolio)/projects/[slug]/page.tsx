@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${project.title} | ${siteConfig.name}`,
     description,
     path,
-    image: `${path}/opengraph-image`,
+    image: `${path}/social-preview.png`,
   });
 }
 
