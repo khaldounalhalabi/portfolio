@@ -104,29 +104,37 @@ function parseTechStack(value: unknown): ResumeProjectTechStackItem[] {
 export async function getResumeData(
   supabase: TypedSupabase,
 ): Promise<ResumeData> {
-  const [settingsResult, experiencesResult, projectsResult, skillCategoriesResult] =
-    await Promise.all([
-      supabase
-        .from("site_settings")
-        .select("*")
-        .in("key", RESUME_SETTING_KEYS),
-      supabase.from("experiences").select("*"),
-      supabase.from("projects").select("*"),
-      supabase.from("skill_categories").select("*, skills(*)"),
-    ]);
+  const [
+    settingsResult,
+    experiencesResult,
+    projectsResult,
+    skillCategoriesResult,
+  ] = await Promise.all([
+    supabase.from("site_settings").select("*").in("key", RESUME_SETTING_KEYS),
+    supabase.from("experiences").select("*"),
+    supabase.from("projects").select("*"),
+    supabase.from("skill_categories").select("*, skills(*)"),
+  ]);
 
   if (settingsResult.error) throw settingsResult.error;
   if (experiencesResult.error) throw experiencesResult.error;
   if (projectsResult.error) throw projectsResult.error;
   if (skillCategoriesResult.error) throw skillCategoriesResult.error;
 
-  const settings = settingsResult.data as SiteSettingRow[];
-  const experiences = experiencesResult.data as ExperienceRow[];
-  const projects = projectsResult.data as ProjectRow[];
-  const skillCategories = skillCategoriesResult.data as (SkillCategoryRow & {
-    skills: SkillRow[] | null;
-  })[];
+  return buildResumeData(
+    settingsResult.data,
+    experiencesResult.data,
+    projectsResult.data,
+    skillCategoriesResult.data,
+  );
+}
 
+export function buildResumeData(
+  settings: SiteSettingRow[],
+  experiences: ExperienceRow[],
+  projects: ProjectRow[],
+  skillCategories: (SkillCategoryRow & { skills: SkillRow[] | null })[],
+): ResumeData {
   const contact: ResumeContact = {
     email: getSettingValue(settings, SiteSettingKeyEnum.EMAIL),
     phone: getSettingValue(settings, SiteSettingKeyEnum.PHONE),

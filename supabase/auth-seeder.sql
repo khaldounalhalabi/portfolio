@@ -75,6 +75,7 @@ $$
                     NOW(),
                     NOW());
         END IF;
+        INSERT INTO portfolio_private.owner (user_id) VALUES (admin_user_id) ON CONFLICT DO NOTHING;
     END
 $$;
 

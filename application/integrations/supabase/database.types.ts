@@ -46,6 +46,7 @@ export type Database = {
           position: string
           to: string | null
         }
+        ComputedFields: never
         Insert: {
           company_description?: string | null
           company_name: string
@@ -88,11 +89,12 @@ export type Database = {
           slug: string
           solution: string | null
           tags: string[]
-          tech_stack: Json
+          tech_stack: NonNullable<Json>
           title: string
           updated_at: string
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -107,10 +109,10 @@ export type Database = {
           problem?: string | null
           project_url?: string | null
           role?: string | null
-          slug?: string
+          slug?: never
           solution?: string | null
           tags?: string[]
-          tech_stack?: Json
+          tech_stack?: NonNullable<Json>
           title: string
           updated_at?: string
           year?: string | null
@@ -129,10 +131,10 @@ export type Database = {
           problem?: string | null
           project_url?: string | null
           role?: string | null
-          slug?: string
+          slug?: never
           solution?: string | null
           tags?: string[]
-          tech_stack?: Json
+          tech_stack?: NonNullable<Json>
           title?: string
           updated_at?: string
           year?: string | null
@@ -143,20 +145,21 @@ export type Database = {
         Row: {
           id: string
           key: string
-          structure: Json
-          value: Json
+          structure: NonNullable<Json>
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
-          structure: Json
-          value: Json
+          structure: NonNullable<Json>
+          value: NonNullable<Json>
         }
         Update: {
           id?: string
           key?: string
-          structure?: Json
-          value?: Json
+          structure?: NonNullable<Json>
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -168,6 +171,7 @@ export type Database = {
           is_highlighted: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           description: string
           icon: string
@@ -190,6 +194,7 @@ export type Database = {
           name: string
           skill_category_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -219,6 +224,7 @@ export type Database = {
           session_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -243,7 +249,7 @@ export type Database = {
     }
     Functions: {
       get_visit_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           top_page_count: number
           top_page_path: string
@@ -389,4 +395,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

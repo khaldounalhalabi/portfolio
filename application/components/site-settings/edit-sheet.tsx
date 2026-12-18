@@ -42,9 +42,14 @@ function getValueSchema(setting: SiteSettingRow) {
     case "paragraph":
       return z.string().nonempty().min(1, "Value is required");
     case "json":
-      return z.string().transform((value, ctx): Json => {
+      return z.string().transform((value, ctx): NonNullable<Json> => {
         try {
-          return JSON.parse(value) as Json;
+          const parsed = JSON.parse(value) as Json;
+          if (parsed === null) {
+            ctx.addIssue({ code: "custom", message: "Value cannot be null" });
+            return z.NEVER;
+          }
+          return parsed;
         } catch {
           ctx.addIssue({ code: "custom", message: "Enter valid JSON" });
           return z.NEVER;

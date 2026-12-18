@@ -30,7 +30,7 @@ interface ParagraphStructure<
 interface JsonStructure<K extends SiteSettingKeyEnum> extends SiteSettingBase {
   key: K;
   structure: { type: "json" };
-  value: Json;
+  value: NonNullable<Json>;
 }
 
 type SiteSetting =

@@ -19,6 +19,17 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD}
       - CONTACT_FROM_ADDRESS=${CONTACT_FROM_ADDRESS}
       - CONTACT_TO_ADDRESS=${CONTACT_TO_ADDRESS}
+      - SCREENSHOTONE_ACCESS_KEY
+      - SCREENSHOTONE_SECRET_KEY
+      - PORTFOLIO_OWNER_ID
+      - SUPABASE_PUBLISHABLE_KEY
+      - MCP_ENABLED
+      - MCP_PUBLISH_ENABLED
+      - MCP_ORIGIN
+      - MCP_DATABASE_URL
+      - MCP_SESSION_SECRET
+      - MCP_SIGNING_JWK
+      - MCP_REDIRECT_URIS
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:${PORT:-3001}/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
       interval: 30s

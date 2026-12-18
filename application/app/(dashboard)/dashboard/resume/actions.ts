@@ -1,6 +1,8 @@
 "use server";
 
+import { requirePortfolioOwner } from "@/lib/portfolio-owner";
 export async function regenerateResumeAction() {
+  await requirePortfolioOwner();
   try {
     const baseUrl = process.env.RESUME_SERVICE_URL;
     const apiKey = process.env.RESUME_SERVICE_API_KEY;
@@ -23,7 +25,9 @@ export async function regenerateResumeAction() {
         error?: string;
       };
 
-      throw new Error(body.error ?? `Resume service returned ${response.status}`);
+      throw new Error(
+        body.error ?? `Resume service returned ${response.status}`,
+      );
     }
 
     const { publicUrl } = (await response.json()) as { publicUrl: string };
@@ -34,9 +38,7 @@ export async function regenerateResumeAction() {
 
     return {
       error:
-        error instanceof Error
-          ? error.message
-          : "Resume regeneration failed",
+        error instanceof Error ? error.message : "Resume regeneration failed",
     };
   }
 }

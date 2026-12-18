@@ -3,7 +3,7 @@ import type { Context, Next } from "hono";
 export async function loggerMiddleware(c: Context, next: Next) {
   const start = Date.now();
   const method = c.req.method;
-  const path = c.req.path;
+  const path = c.req.path.replace(/^\/(connect|review)\/.*/, "/$1/[private]");
 
   await next();
 

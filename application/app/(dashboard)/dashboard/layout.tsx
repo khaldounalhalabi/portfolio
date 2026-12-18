@@ -2,9 +2,11 @@ import { AppSidebar } from "@/components/app-sidebar";
 import AuthProvider from "@/components/providers/auth-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { requirePortfolioOwner } from "@/lib/portfolio-owner";
 import React from "react";
 
-const Layout = ({ children }: { children: React.ReactNode }) => {
+const Layout = async ({ children }: { children: React.ReactNode }) => {
+  await requirePortfolioOwner();
   return (
     <AuthProvider>
       <SidebarProvider

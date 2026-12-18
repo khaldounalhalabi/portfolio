@@ -55,6 +55,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  if (
+    request.nextUrl.pathname.startsWith("/dashboard") &&
+    user &&
+    (user.sub !== process.env.PORTFOLIO_OWNER_ID || user.is_anonymous)
+  ) {
+    return new NextResponse("Portfolio owner access required", { status: 403 });
+  }
+
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're
   // creating a new response object with NextResponse.next() make sure to:
   // 1. Pass the request in it, like so:

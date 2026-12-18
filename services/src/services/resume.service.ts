@@ -32,15 +32,18 @@ export class ResumeService {
     return data.publicUrl;
   }
 
-  public async generateAndUpload(): Promise<string> {
-    const pdfBuffer = await generateResume(this.supabaseService);
+  public async generateAndUpload(
+    publish?: (url: string) => Promise<void>,
+    reviewed?: Parameters<typeof generateResume>[1],
+  ): Promise<string> {
+    const pdfBuffer = await generateResume(this.supabaseService, reviewed);
     const objectPath = this.buildVersionedObjectPath();
 
     const { error: uploadError } = await this.supabaseService.client.storage
       .from(config.resumeBucketName)
       .upload(objectPath, pdfBuffer, {
         contentType: "application/pdf",
-        upsert: true,
+        upsert: false,
       });
 
     if (uploadError) {
@@ -51,7 +54,21 @@ export class ResumeService {
 
     // Persist the fresh URL first so the portfolio never points at a file we
     // are about to delete, then prune the previous PDFs.
-    await this.storeResumeLink(publicUrl);
+    if (publish) {
+      try {
+        await publish(publicUrl);
+      } catch (error) {
+        // Only remove an unpublished upload on a definite rollback, never an ambiguous network failure.
+        if ((error as { code?: string }).code === "P4001") {
+          await this.supabaseService.client.storage
+            .from(config.resumeBucketName)
+            .remove([objectPath]);
+        }
+        throw error;
+      }
+    } else {
+      await this.storeResumeLink(publicUrl);
+    }
     await this.deleteOldResumes(objectPath);
 
     return publicUrl;
@@ -98,7 +115,7 @@ export class ResumeService {
     return extIndex === -1 ? basePath : basePath.slice(0, extIndex);
   }
 
-  /** Removes every resume PDF in the bucket except the freshly uploaded one. */
+  /** Only prune older versions, never a concurrent newer upload. */
   private async deleteOldResumes(currentObjectPath: string): Promise<void> {
     const prefix = this.getObjectPathPrefix();
 
@@ -112,7 +129,11 @@ export class ResumeService {
 
     const stalePaths = data
       .map((object) => object.name)
-      .filter((name) => name.startsWith(prefix) && name !== currentObjectPath);
+      .filter(
+        (name) =>
+          name.startsWith(prefix) &&
+          (name === config.resumeObjectPath || name < currentObjectPath),
+      );
 
     if (stalePaths.length === 0) {
       return;

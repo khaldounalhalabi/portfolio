@@ -49,8 +49,9 @@ function buildResumeHtml(bodyHtml: string): string {
 
 export async function generateResume(
   supabaseService: SupabaseService,
+  reviewed?: Awaited<ReturnType<typeof getResumeData>>,
 ): Promise<Buffer> {
-  const data = await getResumeData(supabaseService.client);
+  const data = reviewed ?? (await getResumeData(supabaseService.client));
   const { prelude } = await prerenderToNodeStream(<Resume data={data} />);
   const bodyHtml = await streamToString(prelude);
   const html = buildResumeHtml(bodyHtml);
