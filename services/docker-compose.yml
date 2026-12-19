@@ -30,6 +30,13 @@ services:
       - MCP_SESSION_SECRET
       - MCP_SIGNING_JWK
       - MCP_REDIRECT_URIS
+    volumes:
+      - type: bind
+        source: ../files/supabase-ca.crt
+        target: /etc/ssl/supabase-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:${PORT:-3001}/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
       interval: 30s
