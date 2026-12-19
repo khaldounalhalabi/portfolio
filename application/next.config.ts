@@ -25,6 +25,22 @@ const nextConfig: NextConfig = {
     remotePatterns,
   },
 
+  async headers() {
+    return [
+      {
+        source: "/dashboard/acquisition/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0, must-revalidate",
+          },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, nosnippet" },
+        ],
+      },
+    ];
+  },
+
   async redirects() {
     const canonicalHost = new URL(siteUrl).hostname;
     // Vercel manages redirects between the current apex and www domains.

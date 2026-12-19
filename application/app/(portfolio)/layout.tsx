@@ -3,6 +3,7 @@ import SiteSettingsProvider from "@/components/providers/site-settings-provider"
 import { VisitTracker } from "@/components/visit-tracker";
 import { createClient } from "@/lib/supabase/server";
 import SiteSettingService from "@/services/SiteSettingService";
+import { PublicAnalytics } from "@/components/portfolio/public-analytics";
 import { ReactNode } from "react";
 
 export default async function PortfolioLayout({
@@ -20,6 +21,7 @@ export default async function PortfolioLayout({
       <SiteLayout>
         {children}
         <VisitTracker />
+        <PublicAnalytics />
       </SiteLayout>
     </SiteSettingsProvider>
   );

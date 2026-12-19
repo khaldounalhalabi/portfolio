@@ -1,7 +1,6 @@
 import QueryClientProvider from "@/components/providers/query-client-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { siteConfig } from "@/lib/seo";
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
@@ -96,7 +95,6 @@ export default function RootLayout({
         <QueryClientProvider>
           <TooltipProvider>
             {children}
-            <Analytics />
           </TooltipProvider>
         </QueryClientProvider>
       </body>

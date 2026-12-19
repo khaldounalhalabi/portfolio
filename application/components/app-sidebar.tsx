@@ -20,6 +20,7 @@ import {
   LayoutDashboardIcon,
   SettingsIcon,
   ShapesIcon,
+  Target,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,6 +31,12 @@ const data = {
       title: "Dashboard",
       url: "/dashboard",
       icon: <LayoutDashboardIcon />,
+    },
+    {
+      title: "Acquisition",
+      url: "/dashboard/acquisition",
+      icon: <Target />,
+      fullNavigation: true,
     },
     {
       title: "Site Settings",
