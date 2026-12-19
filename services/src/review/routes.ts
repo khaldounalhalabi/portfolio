@@ -38,7 +38,8 @@ export function reviewRoutes(requests: Requests, auth: OAuth) {
       return;
     }
     c.header("Cache-Control", "no-store");
-    c.header("Referrer-Policy", "no-referrer");
+    // Keep Origin on same-origin form posts without sharing the URL across origins.
+    c.header("Referrer-Policy", "same-origin");
     c.header("X-Content-Type-Options", "nosniff");
     c.header(
       "Content-Security-Policy",

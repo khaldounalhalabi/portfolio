@@ -400,6 +400,7 @@ scopes = ["portfolio:read", "portfolio:propose"]
     for (let i = 0; i < 12 && !next.startsWith(redirect_uri); i++) {
       let response = await browser(next);
       if (response.status === 200) {
+        assert.equal(response.headers.get("referrer-policy"), "same-origin");
         const body = await response.text();
         const csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1];
         assert.ok(csrf, body.slice(-500));
