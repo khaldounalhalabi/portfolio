@@ -1,7 +1,7 @@
 services:
   portfolio-services:
     build:
-      context: .
+      context: ${PORTFOLIO_BUILD_CONTEXT:-.}
       dockerfile: Dockerfile
     container_name: portfolio-services
     environment:
