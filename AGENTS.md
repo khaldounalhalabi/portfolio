@@ -2,6 +2,8 @@
 
 A personal portfolio website with a Supabase-backed admin dashboard. Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, and shadcn/ui. The project is organized as a monorepo-style layout with the Next.js application under `application/` and Supabase local configuration/migrations under `supabase/`.
 
+Keep project documentation in the root `README.md` and maintainer instructions in this file.
+
 ## Project Overview
 
 - **Frontend**: Next.js 16.2.9 (App Router), React 19.2.4, TypeScript 5
@@ -203,6 +205,8 @@ CONTACT_TO_ADDRESS=<inbox-that-receives-messages>
 ## Technology Stack Details
 
 ### Next.js & React
+
+Before changing code under `application/`, read the relevant Next.js guide in `application/node_modules/next/dist/docs/` and check its deprecation notices.
 - Uses **Next.js 16.2.9** with the **App Router** (`app/` directory).
 - **React 19.2.4** — newer APIs and conventions may differ from older versions.
 - Server Components are used by default for data fetching.
@@ -261,7 +265,7 @@ CONTACT_TO_ADDRESS=<inbox-that-receives-messages>
 
 ## Testing
 
-There are currently **no automated tests** (no Jest, Vitest, or Playwright configuration found). Testing is manual via the dev server and Supabase Studio.
+Run `npm run test:acquisition` in `application/` and `npm test` in `services/`. Both suites use synthetic records in embedded PostgreSQL. Use the dev server and Supabase Studio for manual checks.
 
 ## Security Considerations
 
@@ -294,3 +298,34 @@ There are currently **no automated tests** (no Jest, Vitest, or Playwright confi
 - Portfolio animations are built with Framer Motion. Reusable wrappers live in `components/motion/` (`FadeIn`, `TextReveal`, `StaggerContainer`, `MagneticButton`, `GradientSpotlight`, etc.) and respect `prefers-reduced-motion`.
 - Always regenerate Supabase types after schema changes: `npm run db:types`.
 - SEO metadata, structured data, robots, sitemap, and Open Graph images are centralized in `application/lib/seo.ts` and `application/app/robots.ts`, `sitemap.ts`, `manifest.ts`, and `opengraph-image.tsx`. Public portfolio pages include per-page JSON-LD; dashboard and auth routes are noindexed. AI crawler context is exposed via `/llms.txt` and `/ai.txt`.
+
+## Acquisition dashboard query rules
+
+- Pipeline scope starts with active opportunities. Use **All, including on
+  hold** or **Closed** for history. Search, status and channel filters run
+  before pagination. Filters submit in the request body so search text stays
+  out of URLs. Each row represents one lead.
+- The queue takes the earliest current proposed or approved follow-up per
+  waiting lead. A newer send or subsequent human or unresolved inbound
+  supersedes the pending follow-up for display. A known automatic reply does
+  not. Recent replies are grouped over the past 14 days because the schema
+  provides no confirmed review flag.
+- Follow-up recipient checks use the latest logged send's recipient,
+  normalized against suppression and bounced contact records. The recipient
+  is verified when the linked company contact and address agree and its
+  verification status supports it. An unresolved recipient requires owner
+  review. Company contacts alone do not establish the candidate recipient for
+  new outreach. The dashboard offers no outreach controls.
+- Weekly windows are Monday to Monday, inclusive start and exclusive end,
+  computed in the CRM timezone. Missing or invalid settings fall back to
+  `Europe/Paris`. First contacts use the earliest recorded outbound message by
+  event time and ID. Follow-ups use their linked outbound message. Human
+  replies count each lead once. Gmail identifiers establish email attribution.
+  Other outreach is Unknown. Current wins are a lifetime count while dated
+  weekly wins are unavailable.
+- Portfolio references are stored text, so details link to the existing
+  project list until a verified project identifier exists. The timeline maps
+  the observed `auto_reply_received` activity explicitly and omits its raw
+  details. CRM message bodies are outside the reader grants.
+
+See the [Acquisition setup and verification guide](README.md#acquisition-dashboard) for deployment settings, reader grants, and rollback.
